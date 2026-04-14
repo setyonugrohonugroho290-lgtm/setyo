@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Warung Nusantara | Makan Enak, Harga Rakyat</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,600;14..32,800&family=Merriweather:wght@700;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <style>
+    body { font-family: 'Inter', sans-serif; background:#fefaf5; }
+    .judul-makanan { font-family: 'Merriweather', serif; letter-spacing: -0.3px; }
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: #ffe4d6; }
+    ::-webkit-scrollbar-thumb { background: #ea580c; border-radius: 20px; }
+    .gerak-kiri { overflow: hidden; background: linear-gradient(95deg, #f97316, #c2410c); }
+    .gerak-dalam { display: flex; animation: jalan 35s linear infinite; white-space: nowrap; }
+    .gerak-dalam:hover { animation-play-state: paused; }
+    @keyframes jalan { 0%{transform:translateX(0%)} 100%{transform:translateX(-50%)} }
+    .hero-omah {
+      background-image: linear-gradient(120deg, rgba(0,0,0,0.6), rgba(0,0,0,0.7)), url('https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=1400&q=80');
+      background-size: cover; background-position: 50% 30%;
+    }
+    .kartu-makanan { transition: none; border-radius: 1.2rem; }
+    /* HILANGKAN ANIMASI HOVER */
+    .kartu-makanan:hover { transform: none; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+    .zoom-foto { transition: none; }
+    .kartu-makanan:hover .zoom-foto { transform: none; }
+    .modal-masuk { animation: muncul 0.2s ease; }
+    @keyframes muncul { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
+    .lonceng { animation: kedip 1.3s infinite; }
+    @keyframes kedip { 0%{opacity:0.7} 50%{opacity:1} 100%{opacity:0.7} }
+    .toast-kecil { animation: naikTurun 0.25s; }
+    @keyframes naikTurun { from { opacity:0; transform: translateY(15px); } to { opacity:1; transform: translateY(0); } }
+    .pil-kategori { transition: 0.15s; }
+    .pil-kategori.aktif { background: #f97316; color: white; box-shadow: 0 4px 8px rgba(249,115,22,0.3); }
+    nav.sticky-scroll { box-shadow: 0 6px 14px rgba(0,0,0,0.05); }
+    .payment-method-card { transition: all 0.2s; cursor: pointer; }
+    .payment-method-card.selected { border-color: #f97316; background-color: #fff7ed; box-shadow: 0 2px 8px rgba(249,115,22,0.2); }
+  </style>
+</head>
+<body class="bg-orange-50/30">
+
+<!-- LIGHTBOX GAMBAR -->
+<div id="boxGede" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[200] hidden items-center justify-center p-3">
+  <button id="tutupBox" class="absolute top-5 right-5 text-white text-3xl hover:text-orange-300 transition"><i class="fas fa-times-circle"></i></button>
+  <button id="prevBox" class="absolute left-4 top-1/2 -translate-y-1/2 text-white text-4xl hover:text-orange-300 hidden"><i class="fas fa-chevron-circle-left"></i></button>
+  <button id="nextBox" class="absolute right-4 top-1/2 -translate-y-1/2 text-white text-4xl hover:text-orange-300 hidden"><i class="fas fa-chevron-circle-right"></i></button>
+  <div class="max-w-3xl w-full"><img id="imgBox" class="w-full max-h-[75vh] object-contain rounded-2xl shadow-2xl" alt=""><div class="text-center mt-3"><p id="judulBox" class="text-white font-bold text-xl judul-makanan"></p><p id="hargaBox" class="text-orange-300 font-bold mt-1"></p><p id="descBox" class="text-gray-200 text-xs sm:text-sm mt-2 max-w-md mx-auto"></p></div></div>
+</div>
+
+<!-- MODAL DETAIL MAKANAN -->
+<div id="modalMakanan" class="fixed inset-0 bg-black/50 flex items-center justify-center z-[150] hidden p-4">
+  <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl modal-masuk">
+    <div class="relative group cursor-pointer" id="wrapFotoModal">
+      <img id="modalImgMakan" class="w-full h-56 object-cover" src="" alt="">
+      <div class="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition flex items-center justify-center"><span class="text-white opacity-0 group-hover:opacity-100 text-xs bg-black/50 px-3 py-1 rounded-full"><i class="fas fa-search-plus mr-1"></i>Klik perbesar</span></div>
+      <button id="closeModalMakan" class="absolute top-2 right-2 bg-white rounded-full w-8 h-8 flex items-center justify-center shadow hover:bg-red-50"><i class="fas fa-times text-gray-700"></i></button>
+      <div id="lencanaModal" class="absolute top-2 left-2"></div>
+    </div>
+    <div class="p-5">
+      <h3 id="modalNamaMakan" class="text-xl font-extrabold text-gray-800 judul-makanan"></h3>
+      <div class="flex items-center gap-2 mt-1"><span id="modalHargaFix" class="text-orange-600 font-bold text-xl"></span><span id="modalHargaLama" class="text-sm line-through text-gray-400"></span></div>
+      <p id="modalDeskripsiMakan" class="text-gray-600 text-sm mt-3 leading-relaxed"></p>
+      <div class="flex gap-3 mt-5"><button id="tombolLihatFoto" class="flex-1 border border-orange-400 text-orange-600 font-semibold py-2 rounded-xl hover:bg-orange-50 text-sm"><i class="fas fa-image mr-1"></i> Foto</button><button id="tombolTambahCart" class="flex-1 bg-orange-500 hover:bg-orange-600 text-white font-semibold py-2 rounded-xl text-sm"><i class="fas fa-cart-plus mr-1"></i> Tambah ke keranjang</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDIT MENU UNTUK PENJUAL -->
+<div id="modalEditMenu" class="fixed inset-0 bg-black/50 flex items-center justify-center z-[160] hidden p-4">
+  <div class="bg-white rounded-2xl max-w-md w-full p-6 modal-masuk">
+    <h3 class="text-xl font-bold mb-4 judul-makanan">Edit Menu</h3>
+    <div class="mb-3"><label class="block text-sm font-semibold">Nama Menu</label><input type="text" id="editNama" class="w-full border rounded-xl p-2 bg-gray-50" readonly></div>
+    <div class="mb-3"><label class="block text-sm font-semibold">Harga (Rp)</label><input type="number" id="editHarga" class="w-full border rounded-xl p-2"></div>
+    <div class="mb-3"><label class="block text-sm font-semibold">Promo</label><select id="editPromo" class="w-full border rounded-xl p-2"><option value="none">Tidak Ada</option><option value="daily">Harian (10%)</option><option value="monthly">Bulanan (20%)</option></select></div>
+    <div class="mb-3"><label class="block text-sm font-semibold">Deskripsi</label><textarea id="editDesc" rows="2" class="w-full border rounded-xl p-2"></textarea></div>
+    <div class="flex gap-3 mt-4"><button id="simpanEditMenu" class="flex-1 bg-orange-500 text-white py-2 rounded-xl">Simpan</button><button id="batalEditMenu" class="flex-1 bg-gray-200 py-2 rounded-xl">Batal</button></div>
+  </div>
+</div>
+
+<!-- MODAL PEMBAYARAN SIMULASI (LENGKAP) -->
+<div id="modalPembayaran" class="fixed inset-0 bg-black/60 flex items-center justify-center z-[200] hidden p-4 overflow-auto">
+  <div class="bg-white rounded-2xl max-w-md w-full p-6 modal-masuk shadow-2xl">
+    <div class="flex justify-between items-center mb-4">
+      <h3 class="text-xl font-bold judul-makanan"><i class="fas fa-credit-card text-orange-500 mr-2"></i>Pembayaran</h3>
+      <button id="closePaymentModal" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times text-xl"></i></button>
+    </div>
+    <div id="paymentTotal" class="bg-gray-100 p-3 rounded-xl text-center mb-4">
+      <span class="text-sm text-gray-600">Total yang harus dibayar:</span>
+      <div class="text-2xl font-black text-orange-600">Rp0</div>
+    </div>
+    
+    <div class="mb-4">
+      <label class="block text-sm font-semibold mb-2">Pilih Metode Pembayaran</label>
+      <div class="grid grid-cols-2 gap-2">
+        <div data-method="transfer" class="payment-method-card border rounded-xl p-3 flex items-center gap-2 hover:bg-orange-50">
+          <i class="fas fa-university text-blue-600 text-xl"></i><span class="text-sm font-medium">Transfer Bank</span>
+        </div>
+        <div data-method="dana" class="payment-method-card border rounded-xl p-3 flex items-center gap-2 hover:bg-orange-50">
+          <i class="fab fa-dochub text-blue-500 text-xl"></i><span class="text-sm font-medium">DANA</span>
+        </div>
+        <div data-method="gopay" class="payment-method-card border rounded-xl p-3 flex items-center gap-2 hover:bg-orange-50">
+          <i class="fab fa-google-pay text-green-600 text-xl"></i><span class="text-sm font-medium">GoPay</span>
+        </div>
+        <div data-method="cod" class="payment-method-card border rounded-xl p-3 flex items-center gap-2 hover:bg-orange-50">
+          <i class="fas fa-truck text-gray-600 text-xl"></i><span class="text-sm font-medium">COD</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="paymentFormContainer" class="mb-4"></div>
+
+    <button id="tombolBayarSekarang" class="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 rounded-xl transition disabled:opacity-50" disabled>Bayar Sekarang</button>
+    <p class="text-xs text-gray-400 text-center mt-3">*Simulasi pembayaran, semua data hanya untuk demo</p>
+  </div>
+</div>
+
+<!-- HALAMAN LOGIN -->
+<div id="halamanLogin" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-orange-500 to-amber-700 p-5">
+  <div class="bg-white rounded-3xl shadow-2xl p-8 w-full max-w-md">
+    <div class="text-center mb-6">
+      <div class="bg-orange-100 w-16 h-16 mx-auto rounded-2xl flex items-center justify-center mb-3"><i class="fas fa-egg text-orange-500 text-3xl"></i></div>
+      <h2 class="text-3xl font-black judul-makanan">Warung Nusantara</h2>
+      <p class="text-gray-500 text-sm">Masakan asli Indonesia, enak & terjangkau</p>
+    </div>
+    <form id="formLogin">
+      <div class="mb-4">
+        <label class="block text-gray-700 text-sm font-bold mb-1">Nama / Email</label>
+        <div class="relative"><i class="fas fa-user absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i><input type="text" id="namaLogin" class="w-full pl-10 pr-3 py-3 border rounded-xl bg-gray-50 focus:ring-2 focus:ring-orange-400" placeholder="Masukkan nama kamu (contoh: Budi)"></div>
+      </div>
+      <div class="mb-4">
+        <label class="block text-gray-700 text-sm font-bold mb-1">Password</label>
+        <div class="relative"><i class="fas fa-lock absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i><input type="password" id="passLogin" class="w-full pl-10 pr-3 py-3 border rounded-xl bg-gray-50 focus:ring-2 focus:ring-orange-400" placeholder="bebas, isi saja"></div>
+      </div>
+      <div class="mb-5">
+        <label class="block text-gray-700 text-sm font-bold mb-2">Login sebagai</label>
+        <div class="flex gap-6">
+          <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="role" value="pembeli" checked class="w-4 h-4 text-orange-500"> <span class="text-gray-700">Pembeli</span></label>
+          <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="role" value="penjual" class="w-4 h-4 text-orange-500"> <span class="text-gray-700">Penjual (Mitra)</span></label>
+        </div>
+      </div>
+      <button type="submit" class="w-full bg-gradient-to-r from-orange-500 to-red-600 text-white font-bold py-3 rounded-xl shadow-md">MASUK</button>
+      <div class="mt-4 bg-orange-100 p-2 rounded-xl text-center text-xs text-gray-600">✨ Bebas pakai nama & password apa saja ✨</div>
+    </form>
+  </div>
+</div>
+
+<!-- APP UTAMA -->
+<div id="appUtama" class="hidden">
+  <div class="gerak-kiri py-2 text-white text-sm font-semibold"><div class="gerak-dalam"><span class="mx-6">🔥 PROMO MURAH MERIAH: kode WARUNG20 diskon 20% semua menu 🔥</span><span class="mx-6">✨ HARIAN: 40 menu diskon 10% ✨</span><span class="mx-6">🌙 BULANAN: 50 menu diskon 20% 🌙</span><span class="mx-6">🚚 FREE ONGKIR minimal 100rb 🚚</span><span class="mx-6">⭐ BEST SELLER: Ayam Bakar, Rendang, Nasi Goreng ⭐</span><span class="mx-6">🔥 PROMO MURAH MERIAH: kode WARUNG20 diskon 20% semua menu 🔥</span><span class="mx-6">✨ HARIAN: 40 menu diskon 10% ✨</span><span class="mx-6">🌙 BULANAN: 50 menu diskon 20% 🌙</span></div></div>
+
+  <nav id="navbarAtas" class="bg-white sticky top-0 z-30 transition-shadow">
+    <div class="container mx-auto px-4 py-2 flex flex-wrap justify-between items-center gap-2">
+      <div class="flex items-center gap-2"><div class="bg-orange-500 w-8 h-8 rounded-xl flex items-center justify-center"><i class="fas fa-drumstick-bite text-white text-sm"></i></div><span class="font-black text-xl text-gray-800">Warung<span class="text-orange-500">Nusantara</span></span></div>
+      <div class="flex gap-2 flex-wrap"><button data-nav="beranda" class="nav-tombol text-gray-600 hover:text-orange-500 text-sm px-2 py-1 rounded-lg"><i class="fas fa-home"></i> Beranda</button><button id="tombolPromoHarian" class="bg-red-100 text-red-700 px-3 py-1.5 rounded-full text-sm font-bold"><i class="fas fa-fire"></i> Harian <span class="bg-red-500 text-white rounded-full px-1 text-xs">40</span></button><button id="tombolPromoBulanan" class="bg-purple-100 text-purple-700 px-3 py-1.5 rounded-full text-sm font-bold"><i class="fas fa-moon"></i> Bulanan <span class="bg-purple-500 text-white rounded-full px-1 text-xs">50</span></button><button data-nav="cart" class="nav-tombol relative text-gray-600"><i class="fas fa-shopping-cart"></i> Cart<span id="badgeCart" class="absolute -top-2 -right-3 bg-red-500 text-white text-xs rounded-full w-5 h-5 hidden items-center justify-center lonceng">0</span></button><button data-nav="dashboard" class="nav-tombol text-gray-600"><i class="fas fa-chart-line"></i> Dashboard</button><button id="tombolLogout" class="bg-gray-200 text-gray-700 px-3 py-1 rounded-full text-sm"><i class="fas fa-sign-out-alt"></i> Keluar</button></div>
+    </div>
+  </nav>
+
+  <main>
+    <div id="berandaPage" class="page-content">
+      <div class="hero-omah py-20 px-4 text-center text-white"><div class="max-w-2xl mx-auto"><span class="bg-orange-500/80 text-white text-xs font-bold px-4 py-1 rounded-full">🇮🇩 RASA ASLI NUSANTARA</span><h1 class="judul-makanan text-5xl md:text-7xl font-black mt-3">Warung<span class="text-orange-300">Nusantara</span></h1><p class="text-gray-100 text-lg mt-2">Pesen makanan favorit, promo tiap hari!</p><div class="flex gap-3 justify-center mt-6"><button id="pesanSekarangBtn" class="bg-orange-500 hover:bg-orange-600 px-6 py-3 rounded-xl font-bold"><i class="fas fa-shopping-bag"></i> Pesan sekarang</button><button id="lihatPromoBtn" class="bg-white/20 backdrop-blur-sm border-white/30 border px-6 py-3 rounded-xl font-bold"><i class="fas fa-percent"></i> Promo</button></div></div></div>
+      <div class="bg-white border-b"><div class="container mx-auto px-4 py-3 flex flex-wrap justify-center gap-6 text-center text-sm"><div><span class="font-black text-2xl text-orange-500">100+</span><p class="text-gray-500">Menu</p></div><div><span class="font-black text-2xl text-orange-500">40</span><p class="text-gray-500">Diskon Harian</p></div><div><span class="font-black text-2xl text-orange-500">50</span><p class="text-gray-500">Diskon Bulanan</p></div><div><span class="font-black text-2xl text-orange-500">4.8★</span><p class="text-gray-500">Rating</p></div></div></div>
+      <div class="container mx-auto px-4 py-7">
+        <div class="grid md:grid-cols-2 gap-4 mb-8"><div class="bg-gradient-to-r from-red-500 to-orange-500 rounded-2xl p-5 text-white cursor-pointer" id="bannerDailyClick"><div class="flex justify-between"><span class="bg-white/20 text-xs rounded-full px-2 py-1">HARIAN 🔥</span><i class="fas fa-tag text-3xl opacity-40"></i></div><h3 class="text-2xl font-black mt-2">40 Menu Promo Harian</h3><p class="text-sm">Diskon 10% setiap hari, buruan!</p><div class="mt-2 text-sm font-semibold">Klik lihat <i class="fas fa-arrow-right"></i></div></div><div class="bg-gradient-to-r from-purple-600 to-pink-500 rounded-2xl p-5 text-white cursor-pointer" id="bannerMonthlyClick"><div class="flex justify-between"><span class="bg-white/20 text-xs rounded-full px-2 py-1">BULANAN 🌙</span><i class="fas fa-moon text-3xl opacity-40"></i></div><h3 class="text-2xl font-black mt-2">50 Menu Promo Bulanan</h3><p class="text-sm">Diskon 20%, lebih hemat!</p><div class="mt-2 text-sm font-semibold">Klik lihat <i class="fas fa-arrow-right"></i></div></div></div>
+        <div class="flex flex-wrap justify-between items-center mb-4 gap-3"><h2 class="text-xl font-black judul-makanan">🍽️ Menu favorit</h2><div class="flex gap-2"><input type="text" id="cariMenu" placeholder="Cari menu..." class="border rounded-xl px-3 py-2 text-sm w-48"><select id="saringPromo" class="border rounded-xl px-2 py-2 text-sm"><option value="all">Semua</option><option value="daily">Promo Harian</option><option value="monthly">Promo Bulanan</option></select></div></div>
+        <div class="flex gap-2 overflow-auto pb-2 mb-5"><button class="pil-kategori bg-gray-100 px-4 py-1.5 rounded-full text-sm font-semibold aktif" data-cat="all">Semua</button><button class="pil-kategori bg-gray-100 px-4 py-1.5 rounded-full text-sm" data-cat="ayam">🍗 Ayam</button><button class="pil-kategori bg-gray-100 px-4 py-1.5 rounded-full text-sm" data-cat="nasi">🍚 Nasi</button><button class="pil-kategori bg-gray-100 px-4 py-1.5 rounded-full text-sm" data-cat="sate">🍢 Sate</button><button class="pil-kategori bg-gray-100 px-4 py-1.5 rounded-full text-sm" data-cat="rendang">🥩 Rendang</button><button class="pil-kategori bg-gray-100 px-4 py-1.5 rounded-full text-sm" data-cat="pasta">🍝 Pasta</button><button class="pil-kategori bg-gray-100 px-4 py-1.5 rounded-full text-sm" data-cat="minuman">🥤 Minuman</button></div>
+        <div id="daftarMenu" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></div>
+      </div>
+    </div>
+
+    <div id="cartPage" class="page-content hidden container mx-auto px-4 py-8"><div class="flex justify-between items-center mb-5"><h2 class="text-2xl font-black"><i class="fas fa-cart-arrow-down text-orange-500"></i> Keranjangku</h2><button id="hapusSemuaCart" class="text-red-500 text-sm"><i class="fas fa-trash"></i> Kosongkan</button></div><div id="cartList" class="space-y-3 mb-6"></div><div class="bg-white rounded-2xl p-5 flex flex-wrap justify-between items-center"><div><span class="text-gray-500">Total bayar</span><div class="text-2xl font-black text-orange-600"><span id="totalBayar">Rp0</span></div></div><button id="tombolCheckout" class="bg-green-500 hover:bg-green-600 text-white px-7 py-3 rounded-xl font-bold"><i class="fas fa-credit-card"></i> Checkout</button></div></div>
+
+    <div id="dashboardPage" class="page-content hidden container mx-auto px-4 py-8"><div id="dashboardContent" class="max-w-4xl mx-auto"></div></div>
+  </main>
+  <footer class="bg-gray-900 text-gray-400 text-center py-5 text-xs">© 2026 Warung Nusantara — Dijamin mantul!</footer>
+</div>
+
+<script>
+// ===================== DATA MENU =====================
+const defaultMenuHarian = [
+  {nm:'Ayam Bakar Madu',desc:'Dibakar pake arang, madu asli, manis legit.',hrg:28000},
+  {nm:'Nasi Goreng Kampung',desc:'Nasi goreng pedas dengan telur ceplok',hrg:25000},
+  {nm:'Sate Lilit',desc:'Sate daging cincang sama serai',hrg:32000},
+  {nm:'Gado-gado',desc:'Sayur + bumbu kacang mantap',hrg:22000},
+  {nm:'Mie Goreng',desc:'Mie jawa dengan ayam suwir',hrg:23000},
+  {nm:'Ayam Penyet',desc:'Ayam goreng + sambal bawang',hrg:27000},
+  {nm:'Nasi Uduk',desc:'Nasi uduk + bawang goreng',hrg:20000},
+  {nm:'Bakso Urat',desc:'Bakso sapi kenyal',hrg:26000},
+  {nm:'Opor Ayam',desc:'Opor ayam kampung',hrg:29000},
+  {nm:'Soto Lamongan',desc:'Soto bening koya',hrg:24000}
+];
+const defaultMenuBulanan = [
+  {nm:'Rendang Sapi',desc:'Rendang 40 rempah, empuk',hrg:55000},
+  {nm:'Iga Bakar Pedas',desc:'Iga sapi bumbu rica',hrg:68000},
+  {nm:'Pasta Seafood',desc:'Spaghetti + udang cumi',hrg:49000},
+  {nm:'Lobster Padang',desc:'Lobster saus padang',hrg:125000},
+  {nm:'Nasi Liwet',desc:'Nasi liwet solo komplit',hrg:38000},
+  {nm:'Beef Steak',desc:'Steak sapi lada hitam',hrg:75000},
+  {nm:'Udang Bakar',desc:'Udang galah bakar madu',hrg:62000},
+  {nm:'Ayam Kodok',desc:'Ayam isi sayur panggang',hrg:67000},
+  {nm:'Pepes Ikan',desc:'Ikan mas pepes daun pisang',hrg:45000},
+  {nm:'Gulai Kambing',desc:'Gulai kambing rempah',hrg:59000}
+];
+const defaultMenuReguler = [
+  {nm:'Es Teh Manis',desc:'Teh dingin segar',hrg:8000},{nm:'Kerupuk',desc:'Kerupuk udang renyah',hrg:5000},{nm:'Jus Alpukat',desc:'Alpukat kental manis',hrg:15000},{nm:'Es Cendol',desc:'Cendol gula merah',hrg:12000},{nm:'Teh Tarik',desc:'Teh susu gula aren',hrg:13000},{nm:'Es Campur',desc:'Es campur segar',hrg:14000},{nm:'Kopi Jahe',desc:'Kopi jahe hangat',hrg:11000}
+];
+
+let semuaMenuGlobal = [];
+
+function initMenuStorage() {
+  let stored = localStorage.getItem('warungMenus');
+  if(stored) { semuaMenuGlobal = JSON.parse(stored); }
+  else {
+    let menus = []; let id = 1;
+    for(let i=1;i<=40;i++){ let d=defaultMenuHarian[(i-1)%defaultMenuHarian.length]; let harga=25000+(i*900)%35000; let fix=Math.floor(harga/500)*500; menus.push({id:id++,nama:`${d.nm} #${i}`,desk:d.desc,harga:fix,promo:'daily',diskon:10});}
+    for(let i=1;i<=50;i++){ let b=defaultMenuBulanan[(i-1)%defaultMenuBulanan.length]; let harga=40000+(i*1200)%70000; let fix=Math.floor(harga/500)*500; menus.push({id:id++,nama:`${b.nm} #${i}`,desk:b.desc,harga:fix,promo:'monthly',diskon:20});}
+    defaultMenuReguler.forEach(r=>{ menus.push({id:id++,nama:r.nm,desk:r.desc,harga:r.hrg,promo:null,diskon:0});});
+    semuaMenuGlobal = menus;
+    localStorage.setItem('warungMenus', JSON.stringify(semuaMenuGlobal));
+  }
+  semuaMenuGlobal = semuaMenuGlobal.map(m => ({ ...m, img: ambilGambar(m.nama, m.promo) }));
+}
+function ambilGambar(nama, promo) {
+  let low = nama.toLowerCase();
+  const g = { ayam:'https://images.unsplash.com/photo-1598515214211-89d3c73ae83b?w=500', nasi:'https://images.unsplash.com/photo-1512058564366-18510be2db19?w=500', sate:'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=500', rendang:'https://images.unsplash.com/photo-1606728035253-49e8a23146de?w=500', mie:'https://images.unsplash.com/photo-1569050467447-ce54b3bbc37d?w=500', bakso:'https://images.unsplash.com/photo-1547592180-85f173990554?w=500', soto:'https://images.unsplash.com/photo-1555126634-323283e090fa?w=500', gado:'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=500', iga:'https://images.unsplash.com/photo-1544025162-d76694265947?w=500', pasta:'https://images.unsplash.com/photo-1563379926898-05f4575a45d8?w=500', udang:'https://images.unsplash.com/photo-1565680018434-b513d5e5fd47?w=500', steak:'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500', gulai:'https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?w=500', es:'https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=500' };
+  if(low.includes('ayam')) return g.ayam;
+  if(low.includes('nasi')) return g.nasi;
+  if(low.includes('sate')) return g.sate;
+  if(low.includes('rendang')) return g.rendang;
+  if(low.includes('mie')) return g.mie;
+  if(low.includes('bakso')) return g.bakso;
+  if(low.includes('soto')) return g.soto;
+  if(low.includes('gado')) return g.gado;
+  if(low.includes('iga')) return g.iga;
+  if(low.includes('pasta')) return g.pasta;
+  if(low.includes('udang')) return g.udang;
+  if(low.includes('steak')) return g.steak;
+  if(low.includes('gulai')) return g.gulai;
+  if(low.includes('es')||low.includes('cendol')||low.includes('teh')) return g.es;
+  return promo === 'daily' ? g.nasi : (promo==='monthly'?g.iga:g.es);
+}
+function hargaAkhir(m){ if(m.promo==='daily') return Math.round(m.harga*0.9); if(m.promo==='monthly') return Math.round(m.harga*0.8); return m.harga; }
+function formatRupiah(angka){ return 'Rp'+angka.toLocaleString('id-ID'); }
+
+let usr = null, ct = [], halamanAktif = 'beranda', menuModalSaatIni = null, dataLightbox = [], idxLight=0;
+
+function simpanCart(){ localStorage.setItem('cartWarung',JSON.stringify(ct)); updateBadgeCart(); }
+function muatCart(){ try{ ct=JSON.parse(localStorage.getItem('cartWarung'))||[]; }catch(e){ct=[];} updateBadgeCart(); }
+function updateBadgeCart(){ let totalQty=ct.reduce((a,b)=>a+b.qty,0); let badge=document.getElementById('badgeCart'); if(badge){if(totalQty>0){badge.innerText=totalQty>99?'99+':totalQty;badge.classList.remove('hidden');badge.classList.add('flex');}else badge.classList.add('hidden');} }
+function tambahKeCart(item, qty=1){ let final=hargaAkhir(item); let exist=ct.find(x=>x.id===item.id); if(exist) exist.qty+=qty; else ct.push({id:item.id,nama:item.nama,harga:item.harga,finalHarga:final,qty,img:item.img,desk:item.desk,promo:item.promo}); simpanCart(); if(halamanAktif==='cart') renderCartPage(); updateTombolCartSemua(); munculToast('✔️ '+item.nama+' masuk keranjang'); }
+function ubahQty(id, delta){ let idx=ct.findIndex(i=>i.id===id); if(idx!==-1){ let newQ=ct[idx].qty+delta; if(newQ<=0) ct.splice(idx,1); else ct[idx].qty=newQ; simpanCart(); if(halamanAktif==='cart') renderCartPage(); updateTombolCartSemua();} }
+function hapusItem(id){ ct=ct.filter(i=>i.id!==id); simpanCart(); if(halamanAktif==='cart') renderCartPage(); updateTombolCartSemua(); munculToast('🗑️ Item dihapus'); }
+function bersihkanCart(){ if(confirm('Hapus semua item?')){ ct=[]; simpanCart(); if(halamanAktif==='cart') renderCartPage(); updateTombolCartSemua(); munculToast('Keranjang bersih');} }
+function updateTombolCartSemua(){ document.querySelectorAll('.tombol-add-cart').forEach(btn=>{ let idd=parseInt(btn.dataset.id); let cari=ct.find(i=>i.id===idd); if(cari){ btn.innerHTML=`<i class="fas fa-check"></i> ${cari.qty} di cart`; btn.classList.remove('bg-orange-500','hover:bg-orange-600'); btn.classList.add('bg-green-500','hover:bg-green-600'); }else{ btn.innerHTML=`<i class="fas fa-cart-plus"></i> Keranjang`; btn.classList.remove('bg-green-500','hover:bg-green-600'); btn.classList.add('bg-orange-500','hover:bg-orange-600'); } }); }
+
+// render beranda
+let kategoriAktif='all';
+function renderBeranda(){
+  let keyword=document.getElementById('cariMenu')?.value.toLowerCase()||'';
+  let filter=document.getElementById('saringPromo')?.value||'all';
+  let hasil=[...semuaMenuGlobal];
+  if(keyword) hasil=hasil.filter(m=>m.nama.toLowerCase().includes(keyword)||m.desk.toLowerCase().includes(keyword));
+  if(filter==='daily') hasil=hasil.filter(m=>m.promo==='daily');
+  else if(filter==='monthly') hasil=hasil.filter(m=>m.promo==='monthly');
+  if(kategoriAktif!=='all'){
+    if(kategoriAktif==='ayam') hasil=hasil.filter(m=>m.nama.toLowerCase().includes('ayam'));
+    else if(kategoriAktif==='nasi') hasil=hasil.filter(m=>m.nama.toLowerCase().includes('nasi'));
+    else if(kategoriAktif==='sate') hasil=hasil.filter(m=>m.nama.toLowerCase().includes('sate'));
+    else if(kategoriAktif==='rendang') hasil=hasil.filter(m=>m.nama.toLowerCase().includes('rendang'));
+    else if(kategoriAktif==='pasta') hasil=hasil.filter(m=>m.nama.toLowerCase().includes('pasta'));
+    else if(kategoriAktif==='minuman') hasil=hasil.filter(m=>m.nama.toLowerCase().includes('es')||m.nama.toLowerCase().includes('jus')||m.nama.toLowerCase().includes('cendol')||m.nama.toLowerCase().includes('teh')||m.nama.toLowerCase().includes('kopi'));
+  }
+  let grid=document.getElementById('daftarMenu'); if(!grid)return;
+  if(hasil.length===0){grid.innerHTML='<div class="col-span-full text-center py-16 text-gray-400"><i class="fas fa-frown text-5xl mb-2"></i><p>Menu gak ketemu coba cari lagi</p></div>';return;}
+  grid.innerHTML=hasil.map(m=>{
+    let akhir=hargaAkhir(m); let inc=ct.find(i=>i.id===m.id);
+    let badge=''; if(m.promo==='daily') badge='<div class="absolute top-2 left-2 bg-red-500 text-white text-xs px-2 rounded-full font-bold">🔥 -10%</div>'; else if(m.promo==='monthly') badge='<div class="absolute top-2 left-2 bg-purple-600 text-white text-xs px-2 rounded-full font-bold">🌙 -20%</div>';
+    let btnClass=inc?'bg-green-500 hover:bg-green-600':'bg-orange-500 hover:bg-orange-600';
+    let btnText=inc?`<i class="fas fa-check"></i> ${inc.qty} di cart`:`<i class="fas fa-cart-plus"></i> Keranjang`;
+    return `<div class="bg-white rounded-2xl shadow kartu-makanan overflow-hidden flex flex-col"><div class="relative h-44 overflow-hidden cursor-pointer zoom-gambar" data-id="${m.id}"><img src="${m.img}" class="zoom-foto w-full h-full object-cover" loading="lazy"><div class="absolute inset-0 bg-black/0 hover:bg-black/20 transition flex items-center justify-center"><span class="text-white opacity-0 hover:opacity-100 text-xs bg-black/50 px-2 py-0.5 rounded-full"><i class="fas fa-search-plus"></i></span></div>${badge}</div><div class="p-3"><h4 class="font-bold text-gray-800 text-sm">${m.nama}</h4><div class="flex gap-2 mt-1"><span class="text-orange-600 font-bold">${formatRupiah(akhir)}</span>${m.promo?`<span class="line-through text-gray-400 text-xs">${formatRupiah(m.harga)}</span>`:''}</div><p class="text-gray-500 text-xs mt-1 line-clamp-2">${m.desk}</p><div class="flex flex-wrap gap-2 mt-3"><button data-id="${m.id}" class="tombol-add-cart ${btnClass} text-white text-xs px-2 py-1.5 rounded-xl flex-1 font-semibold">${btnText}</button><button data-id="${m.id}" class="tombol-beli-sekarang bg-blue-500 hover:bg-blue-600 text-white text-xs px-2 py-1.5 rounded-xl flex-1 font-semibold"><i class="fas fa-bolt"></i> Beli Sekarang</button><button data-id="${m.id}" class="tombol-detail bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs px-2 py-1.5 rounded-xl"><i class="fas fa-info-circle"></i></button></div></div></div>`;
+  }).join('');
+  
+  // Event listener untuk tombol "Beli Sekarang"
+  document.querySelectorAll('.tombol-beli-sekarang').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      let id = parseInt(btn.dataset.id);
+      let menu = semuaMenuGlobal.find(x => x.id === id);
+      if (menu) {
+        // Tambahkan ke keranjang (quantity 1)
+        let final = hargaAkhir(menu);
+        let exist = ct.find(x => x.id === menu.id);
+        if (exist) exist.qty += 1;
+        else ct.push({id:menu.id, nama:menu.nama, harga:menu.harga, finalHarga:final, qty:1, img:menu.img, desk:menu.desk, promo:menu.promo});
+        simpanCart();
+        updateTombolCartSemua();
+        // Langsung buka modal pembayaran
+        openPaymentModal();
+      }
+    });
+  });
+  
+  document.querySelectorAll('.tombol-add-cart').forEach(btn=>btn.addEventListener('click',()=>{ let m=semuaMenuGlobal.find(x=>x.id===parseInt(btn.dataset.id)); if(m)tambahKeCart(m,1); }));
+  document.querySelectorAll('.tombol-detail').forEach(btn=>btn.addEventListener('click',()=>{ let m=semuaMenuGlobal.find(x=>x.id===parseInt(btn.dataset.id)); if(m)bukaModal(m); }));
+  document.querySelectorAll('.zoom-gambar').forEach(el=>el.addEventListener('click',()=>{ let m=semuaMenuGlobal.find(x=>x.id===parseInt(el.dataset.id)); if(m)bukaLightbox([{src:m.img,title:m.nama,price:formatRupiah(hargaAkhir(m)),desc:m.desk}]); }));
+}
+
+function bukaModal(m){ menuModalSaatIni=m; let final=hargaAkhir(m); document.getElementById('modalImgMakan').src=m.img; document.getElementById('modalNamaMakan').innerText=m.nama; document.getElementById('modalHargaFix').innerHTML=formatRupiah(final); document.getElementById('modalHargaLama').innerHTML=m.promo?formatRupiah(m.harga):''; document.getElementById('modalDeskripsiMakan').innerText=m.desk; let lencana=''; if(m.promo==='daily') lencana='<span class="bg-red-500 text-white px-2 py-0.5 rounded-full text-xs">Harian -10%</span>'; else if(m.promo==='monthly') lencana='<span class="bg-purple-600 text-white px-2 py-0.5 rounded-full text-xs">Bulanan -20%</span>'; else lencana='<span class="bg-gray-500 text-white px-2 py-0.5 rounded-full text-xs">Reguler</span>'; document.getElementById('lencanaModal').innerHTML=lencana; document.getElementById('modalMakanan').classList.remove('hidden'); }
+function tutupModal(){ document.getElementById('modalMakanan').classList.add('hidden'); }
+document.getElementById('closeModalMakan').onclick=tutupModal;
+document.getElementById('modalMakanan').addEventListener('click',e=>{if(e.target===document.getElementById('modalMakanan')) tutupModal();});
+document.getElementById('tombolTambahCart').onclick=()=>{if(menuModalSaatIni){tambahKeCart(menuModalSaatIni,1);tutupModal();}};
+document.getElementById('tombolLihatFoto').onclick=()=>{if(menuModalSaatIni){bukaLightbox([{src:menuModalSaatIni.img,title:menuModalSaatIni.nama,price:formatRupiah(hargaAkhir(menuModalSaatIni)),desc:menuModalSaatIni.desk}]); tutupModal();}};
+document.getElementById('wrapFotoModal').addEventListener('click',()=>{if(menuModalSaatIni){bukaLightbox([{src:menuModalSaatIni.img,title:menuModalSaatIni.nama,price:formatRupiah(hargaAkhir(menuModalSaatIni)),desc:menuModalSaatIni.desk}]);}});
+
+function bukaLightbox(imgs, idx=0){ dataLightbox=imgs; idxLight=idx; updateLightbox(); let lb=document.getElementById('boxGede'); lb.classList.remove('hidden'); lb.classList.add('flex'); document.getElementById('prevBox').classList.toggle('hidden',imgs.length<2); document.getElementById('nextBox').classList.toggle('hidden',imgs.length<2); }
+function updateLightbox(){ document.getElementById('imgBox').src=dataLightbox[idxLight].src; document.getElementById('judulBox').innerText=dataLightbox[idxLight].title||''; document.getElementById('hargaBox').innerHTML=dataLightbox[idxLight].price||''; document.getElementById('descBox').innerText=dataLightbox[idxLight].desc||''; }
+function tutupBox(){ document.getElementById('boxGede').classList.add('hidden'); document.getElementById('boxGede').classList.remove('flex'); }
+document.getElementById('tutupBox').onclick=tutupBox;
+document.getElementById('prevBox').onclick=()=>{idxLight=(idxLight-1+dataLightbox.length)%dataLightbox.length; updateLightbox();};
+document.getElementById('nextBox').onclick=()=>{idxLight=(idxLight+1)%dataLightbox.length; updateLightbox();};
+document.getElementById('boxGede').addEventListener('click',e=>{if(e.target===document.getElementById('boxGede')) tutupBox();});
+
+function renderCartPage(){ let cont=document.getElementById('cartList'); let totalSpan=document.getElementById('totalBayar'); if(!cont)return; if(ct.length===0){cont.innerHTML='<div class="bg-white rounded-2xl p-10 text-center text-gray-400"><i class="fas fa-shopping-cart text-5xl mb-2"></i><p>Keranjang kosong nih</p></div>'; if(totalSpan) totalSpan.innerText=formatRupiah(0); return;} let grand=0; cont.innerHTML=ct.map(i=>{ let sub=i.finalHarga*i.qty; grand+=sub; return `<div class="bg-white rounded-xl border p-3 flex flex-wrap md:flex-nowrap gap-3 items-center"><div class="w-14 h-14 rounded-xl overflow-hidden cursor-pointer zoom-gambar-cart" data-id="${i.id}"><img src="${i.img}" class="w-full h-full object-cover"></div><div class="flex-1"><p class="font-bold">${i.nama}</p><p class="text-orange-600 font-semibold text-sm">${formatRupiah(i.finalHarga)} ${i.harga!==i.finalHarga?`<span class="line-through text-gray-400 text-xs">${formatRupiah(i.harga)}</span>`:''}</p><div class="flex items-center gap-2 mt-1"><button data-id="${i.id}" class="min-qty w-6 h-6 bg-gray-100 rounded-full">-</button><span class="font-bold w-6 text-center">${i.qty}</span><button data-id="${i.id}" class="plus-qty w-6 h-6 bg-gray-100 rounded-full">+</button><button data-id="${i.id}" class="del-item text-red-400 text-sm ml-2"><i class="fas fa-trash"></i></button></div></div><div class="font-black text-gray-800">${formatRupiah(sub)}</div><button data-id="${i.id}" class="lihat-detail-cart text-blue-500 text-xs bg-blue-50 px-3 py-1 rounded-full">Detail</button></div>`; }).join('');
+  if(totalSpan) totalSpan.innerText=formatRupiah(grand);
+  cont.querySelectorAll('.min-qty').forEach(b=>b.addEventListener('click',()=>ubahQty(parseInt(b.dataset.id),-1)));
+  cont.querySelectorAll('.plus-qty').forEach(b=>b.addEventListener('click',()=>ubahQty(parseInt(b.dataset.id),1)));
+  cont.querySelectorAll('.del-item').forEach(b=>b.addEventListener('click',()=>hapusItem(parseInt(b.dataset.id))));
+  cont.querySelectorAll('.lihat-detail-cart').forEach(b=>b.addEventListener('click',()=>{ let it=ct.find(x=>x.id===parseInt(b.dataset.id))||semuaMenuGlobal.find(x=>x.id===parseInt(b.dataset.id)); if(it) bukaModal(it); }));
+  cont.querySelectorAll('.zoom-gambar-cart').forEach(el=>el.addEventListener('click',()=>{ let it=ct.find(x=>x.id===parseInt(el.dataset.id)); if(it) bukaLightbox([{src:it.img,title:it.nama,price:formatRupiah(it.finalHarga),desc:it.desk}]); }));
+}
+
+// ORDERS
+function simpanOrders(orders){ localStorage.setItem('warungOrders', JSON.stringify(orders)); }
+function muatOrders(){ let stored = localStorage.getItem('warungOrders'); return stored ? JSON.parse(stored) : []; }
+
+// ========== SISTEM PEMBAYARAN SIMULASI ==========
+let currentSelectedMethod = null;
+let paymentTotalAmount = 0;
+
+function openPaymentModal() {
+  if (!ct.length) { munculToast('Keranjang kosong!'); return; }
+  let total = ct.reduce((sum, i) => sum + (i.finalHarga * i.qty), 0);
+  paymentTotalAmount = total;
+  document.getElementById('paymentTotal').querySelector('div').innerText = formatRupiah(total);
+  document.getElementById('modalPembayaran').classList.remove('hidden');
+  // reset selected method
+  currentSelectedMethod = null;
+  document.querySelectorAll('.payment-method-card').forEach(card => card.classList.remove('selected'));
+  document.getElementById('paymentFormContainer').innerHTML = '';
+  document.getElementById('tombolBayarSekarang').disabled = true;
+}
+
+document.getElementById('closePaymentModal')?.addEventListener('click', () => {
+  document.getElementById('modalPembayaran').classList.add('hidden');
+});
+
+document.querySelectorAll('.payment-method-card').forEach(card => {
+  card.addEventListener('click', () => {
+    document.querySelectorAll('.payment-method-card').forEach(c => c.classList.remove('selected'));
+    card.classList.add('selected');
+    currentSelectedMethod = card.dataset.method;
+    let formHtml = '';
+    if (currentSelectedMethod === 'transfer') {
+      formHtml = `<div class="space-y-3">
+        <div><label class="text-xs font-semibold">Bank Tujuan</label><select class="w-full border rounded-lg p-2 text-sm"><option>BCA - 1234567890 a.n Warung Nusantara</option><option>Mandiri - 1122334455 a.n Warung Nusantara</option><option>BNI - 9988776655 a.n Warung Nusantara</option></select></div>
+        <div><label class="text-xs font-semibold">Nomor Virtual Account / Rekening Anda (contoh)</label><input type="text" id="vaNumber" class="w-full border rounded-lg p-2 text-sm" placeholder="Masukkan nomor rekening Anda" value="1234567890"></div>
+        <p class="text-xs text-gray-500">Simulasi: Klik Bayar maka status akan sukses.</p>
+      </div>`;
+    } else if (currentSelectedMethod === 'dana') {
+      formHtml = `<div class="space-y-3">
+        <div><label class="text-xs font-semibold">Nomor DANA</label><input type="tel" id="danaNumber" class="w-full border rounded-lg p-2 text-sm" placeholder="Masukkan nomor HP terdaftar DANA" value="08123456789"></div>
+        <div><label class="text-xs font-semibold">PIN (simulasi)</label><input type="password" class="w-full border rounded-lg p-2 text-sm" placeholder="6 digit PIN" value="123456"></div>
+      </div>`;
+    } else if (currentSelectedMethod === 'gopay') {
+      formHtml = `<div class="space-y-3">
+        <div><label class="text-xs font-semibold">Nomor GoPay</label><input type="tel" id="gopayNumber" class="w-full border rounded-lg p-2 text-sm" placeholder="Masukkan nomor HP" value="08123456789"></div>
+        <div><label class="text-xs font-semibold">PIN (simulasi)</label><input type="password" class="w-full border rounded-lg p-2 text-sm" placeholder="6 digit PIN" value="123456"></div>
+      </div>`;
+    } else if (currentSelectedMethod === 'cod') {
+      formHtml = `<div class="space-y-3">
+        <div><label class="text-xs font-semibold">Alamat Pengiriman</label><textarea class="w-full border rounded-lg p-2 text-sm" rows="2" placeholder="Jl. Contoh No. 123, Jakarta">Jl. Warung Nusantara No. 88</textarea></div>
+        <p class="text-xs text-gray-500">Bayar langsung saat pesanan tiba (COD)</p>
+      </div>`;
+    }
+    document.getElementById('paymentFormContainer').innerHTML = formHtml;
+    document.getElementById('tombolBayarSekarang').disabled = false;
+  });
+});
+
+document.getElementById('tombolBayarSekarang')?.addEventListener('click', () => {
+  if (!currentSelectedMethod) { munculToast('Pilih metode pembayaran dulu!'); return; }
+  let total = paymentTotalAmount;
+  let orders = muatOrders();
+  let newOrder = {
+    id: Date.now(),
+    tanggal: new Date().toLocaleString('id-ID'),
+    pembeli: usr.name,
+    pembeliEmail: usr.email,
+    items: ct.map(i => ({ nama: i.nama, qty: i.qty, harga: i.finalHarga })),
+    total: total,
+    status: 'LUNAS',
+    paymentMethod: currentSelectedMethod,
+    paymentSimulated: true
+  };
+  orders.push(newOrder);
+  simpanOrders(orders);
+  ct = [];
+  simpanCart();
+  if (halamanAktif === 'cart') renderCartPage();
+  updateTombolCartSemua();
+  document.getElementById('modalPembayaran').classList.add('hidden');
+  munculToast(`✅ Pembayaran BERHASIL dengan ${currentSelectedMethod.toUpperCase()}! Terima kasih.`);
+  gantiHalaman('dashboard');
+});
+
+// ========== DASHBOARD ==========
+function renderDashboard() {
+  let container = document.getElementById('dashboardContent');
+  if(!container) return;
+  if(usr.role === 'penjual') {
+    let orders = muatOrders();
+    let totalPendapatan = orders.reduce((sum, o)=> sum + o.total, 0);
+    let jumlahPesanan = orders.length;
+    let html = `<div class="bg-white rounded-2xl shadow p-6 mb-6"><h2 class="text-2xl font-black judul-makanan mb-4"><i class="fas fa-store"></i> Dashboard Penjual</h2><div class="grid grid-cols-2 gap-4 mb-6"><div class="bg-green-50 p-4 rounded-xl text-center"><p class="text-sm text-gray-500">Total Pendapatan</p><p class="text-2xl font-bold text-green-600">${formatRupiah(totalPendapatan)}</p></div><div class="bg-blue-50 p-4 rounded-xl text-center"><p class="text-sm text-gray-500">Jumlah Pesanan</p><p class="text-2xl font-bold text-blue-600">${jumlahPesanan}</p></div></div>
+    <button id="exportCsvBtn" class="mb-4 bg-emerald-500 text-white px-4 py-2 rounded-xl text-sm font-semibold"><i class="fas fa-file-csv"></i> Ekspor ke CSV (LibreOffice)</button>
+    <h3 class="font-bold text-lg mb-3">📋 Daftar Transaksi</h3><div class="space-y-3 max-h-96 overflow-y-auto">`;
+    if(orders.length===0) html += '<p class="text-gray-400 text-center">Belum ada transaksi</p>';
+    orders.forEach(o => {
+      html += `<div class="border rounded-xl p-3"><div class="flex justify-between"><span class="font-semibold">${o.tanggal}</span><span class="text-orange-600 font-bold">${formatRupiah(o.total)}</span></div><p class="text-sm">Pembeli: ${o.pembeli}</p><p class="text-xs text-gray-500">Metode: ${o.paymentMethod ? (o.paymentMethod==='transfer'?'Transfer Bank':o.paymentMethod==='dana'?'DANA':o.paymentMethod==='gopay'?'GoPay':'COD') : '-'}</p><div class="text-xs text-gray-500 mt-1">${o.items.map(i=>`${i.nama} x${i.qty}`).join(', ')}</div></div>`;
+    });
+    html += `</div><hr class="my-6"><h3 class="font-bold text-lg mb-3">🍳 Kelola Menu</h3><div class="grid gap-3 max-h-96 overflow-y-auto">`;
+    semuaMenuGlobal.forEach(m => {
+      html += `<div class="flex justify-between items-center border-b pb-2"><div><p class="font-medium">${m.nama}</p><p class="text-sm text-orange-600">${formatRupiah(m.harga)} ${m.promo ? `(${m.promo==='daily'?'-10%':'-20%'})` : ''}</p></div><button data-id="${m.id}" class="editMenuBtn bg-orange-100 text-orange-600 px-3 py-1 rounded-full text-xs"><i class="fas fa-edit"></i> Edit</button></div>`;
+    });
+    html += `</div></div>`;
+    container.innerHTML = html;
+    document.getElementById('exportCsvBtn')?.addEventListener('click', exportOrdersToCSV);
+    document.querySelectorAll('.editMenuBtn').forEach(btn => btn.addEventListener('click', (e) => {
+      let id = parseInt(btn.dataset.id);
+      let menu = semuaMenuGlobal.find(m => m.id === id);
+      if(menu) bukaModalEditMenu(menu);
+    }));
+  } else {
+    let orders = muatOrders();
+    let myOrders = orders.filter(o => o.pembeli === usr.name);
+    let html = `<div class="bg-white rounded-2xl shadow p-6"><h2 class="text-2xl font-black judul-makanan mb-4"><i class="fas fa-history"></i> Riwayat Pesanan Saya</h2>`;
+    if(myOrders.length === 0) html += '<p class="text-gray-400 text-center py-8">Belum ada pesanan. Yuk pesan menu favorit!</p>';
+    else {
+      html += `<div class="space-y-4">`;
+      myOrders.forEach(o => {
+        html += `<div class="border rounded-xl p-4"><div class="flex justify-between items-start"><div><p class="font-bold">${o.tanggal}</p><p class="text-sm text-gray-500">Order #${o.id}</p></div><span class="text-orange-600 font-bold text-lg">${formatRupiah(o.total)}</span></div><div class="mt-2 text-sm">${o.items.map(i=>`${i.nama} <span class="font-semibold">x${i.qty}</span>`).join(', ')}</div><div class="mt-2 flex gap-2 items-center"><span class="text-xs bg-green-100 inline-block px-2 py-0.5 rounded-full text-green-700">${o.status}</span><span class="text-xs bg-gray-100 px-2 py-0.5 rounded-full">${o.paymentMethod ? (o.paymentMethod==='transfer'?'Transfer Bank':o.paymentMethod==='dana'?'DANA':o.paymentMethod==='gopay'?'GoPay':'COD') : '-'}</span></div></div>`;
+      });
+      html += `</div>`;
+    }
+    html += `<div class="mt-6 bg-orange-50 p-3 rounded-xl text-sm"><i class="fas fa-info-circle text-orange-400"></i> Gunakan kode <strong>WARUNG20</strong> untuk diskon 20% di semua menu!</div></div>`;
+    container.innerHTML = html;
+  }
+}
+
+function exportOrdersToCSV() {
+  let orders = muatOrders();
+  if(orders.length === 0) { munculToast('Tidak ada data transaksi.'); return; }
+  let headers = ['ID Order', 'Tanggal', 'Pembeli', 'Email', 'Total (Rp)', 'Metode Pembayaran', 'Status', 'Detail Item'];
+  let rows = orders.map(o => {
+    let itemsDetail = o.items.map(i => `${i.nama} (x${i.qty})`).join('; ');
+    return [o.id, o.tanggal, o.pembeli, o.pembeliEmail, o.total, o.paymentMethod || '-', o.status, itemsDetail];
+  });
+  let csvContent = [headers, ...rows].map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
+  const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement('a');
+  const url = URL.createObjectURL(blob);
+  link.href = url;
+  link.setAttribute('download', 'transaksi_warung.csv');
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+  munculToast('Data transaksi diekspor ke CSV (buka dengan LibreOffice)');
+}
+
+// EDIT MENU
+let currentEditMenu = null;
+function bukaModalEditMenu(menu) {
+  currentEditMenu = menu;
+  document.getElementById('editNama').value = menu.nama;
+  document.getElementById('editHarga').value = menu.harga;
+  document.getElementById('editPromo').value = menu.promo || 'none';
+  document.getElementById('editDesc').value = menu.desk;
+  document.getElementById('modalEditMenu').classList.remove('hidden');
+}
+function simpanEditMenu() {
+  if(!currentEditMenu) return;
+  let hargaBaru = parseInt(document.getElementById('editHarga').value);
+  let promoBaru = document.getElementById('editPromo').value;
+  let descBaru = document.getElementById('editDesc').value;
+  if(isNaN(hargaBaru) || hargaBaru < 1000) { munculToast('Harga tidak valid'); return; }
+  currentEditMenu.harga = hargaBaru;
+  currentEditMenu.promo = promoBaru === 'none' ? null : promoBaru;
+  currentEditMenu.desk = descBaru;
+  localStorage.setItem('warungMenus', JSON.stringify(semuaMenuGlobal));
+  if(halamanAktif === 'beranda') renderBeranda();
+  if(halamanAktif === 'dashboard') renderDashboard();
+  munculToast('Menu berhasil diupdate');
+  document.getElementById('modalEditMenu').classList.add('hidden');
+}
+document.getElementById('simpanEditMenu')?.addEventListener('click', simpanEditMenu);
+document.getElementById('batalEditMenu')?.addEventListener('click', ()=> document.getElementById('modalEditMenu').classList.add('hidden'));
+
+// navigasi
+function gantiHalaman(page){
+  halamanAktif = page;
+  document.getElementById('berandaPage').classList.add('hidden');
+  document.getElementById('cartPage').classList.add('hidden');
+  document.getElementById('dashboardPage').classList.add('hidden');
+  if(page==='beranda'){ document.getElementById('berandaPage').classList.remove('hidden'); renderBeranda(); }
+  else if(page==='cart'){ document.getElementById('cartPage').classList.remove('hidden'); renderCartPage(); }
+  else if(page==='dashboard'){ document.getElementById('dashboardPage').classList.remove('hidden'); renderDashboard(); }
+  window.scrollTo(0,0);
+}
+function filterKePromo(tipe){ let sel=document.getElementById('saringPromo'); if(sel) sel.value=tipe; gantiHalaman('beranda'); setTimeout(renderBeranda,20); }
+function munculToast(pesan){ let t=document.createElement('div'); t.className='fixed bottom-6 left-1/2 -translate-x-1/2 bg-gray-800 text-white px-5 py-2.5 rounded-2xl shadow-xl z-[300] text-sm toast-kecil'; t.innerText=pesan; document.body.appendChild(t); setTimeout(()=>t.remove(),2300); }
+
+// LOGIN
+document.getElementById('formLogin').addEventListener('submit',(e)=>{ 
+  e.preventDefault(); 
+  let nama = document.getElementById('namaLogin').value.trim();
+  let password = document.getElementById('passLogin').value.trim();
+  let role = document.querySelector('input[name="role"]:checked').value;
+  if(nama === ""){ munculToast('❌ Nama tidak boleh kosong!'); return; }
+  if(password === ""){ munculToast('❌ Password tidak boleh kosong'); return; }
+  usr = { name: nama, email: nama + "@warung.com", role: role };
+  localStorage.setItem('userWarung', JSON.stringify(usr));
+  document.getElementById('halamanLogin').classList.add('hidden');
+  document.getElementById('appUtama').classList.remove('hidden');
+  muatCart();
+  gantiHalaman('beranda');
+  munculToast(`✨ Selamat datang, ${nama}! ✨`);
+});
+function logoutUser(){ if(confirm('Logout?')){ usr=null; localStorage.removeItem('userWarung'); ct=[]; simpanCart(); document.getElementById('halamanLogin').classList.remove('hidden'); document.getElementById('appUtama').classList.add('hidden'); } }
+document.getElementById('tombolLogout').addEventListener('click',logoutUser);
+document.getElementById('hapusSemuaCart')?.addEventListener('click',bersihkanCart);
+document.getElementById('tombolCheckout')?.addEventListener('click', openPaymentModal);
+document.querySelectorAll('.nav-tombol').forEach(btn=>btn.addEventListener('click',()=>gantiHalaman(btn.dataset.nav)));
+document.getElementById('tombolPromoHarian')?.addEventListener('click',()=>filterKePromo('daily'));
+document.getElementById('tombolPromoBulanan')?.addEventListener('click',()=>filterKePromo('monthly'));
+document.getElementById('bannerDailyClick')?.addEventListener('click',()=>filterKePromo('daily'));
+document.getElementById('bannerMonthlyClick')?.addEventListener('click',()=>filterKePromo('monthly'));
+document.getElementById('pesanSekarangBtn')?.addEventListener('click',()=>document.getElementById('daftarMenu')?.scrollIntoView({behavior:'smooth'}));
+document.getElementById('lihatPromoBtn')?.addEventListener('click',()=>filterKePromo('daily'));
+document.getElementById('cariMenu')?.addEventListener('input',()=>{if(halamanAktif==='beranda') renderBeranda();});
+document.getElementById('saringPromo')?.addEventListener('change',()=>{if(halamanAktif==='beranda') renderBeranda();});
+document.querySelectorAll('.pil-kategori').forEach(p=>{ p.addEventListener('click',()=>{ document.querySelectorAll('.pil-kategori').forEach(k=>k.classList.remove('aktif')); p.classList.add('aktif'); kategoriAktif=p.dataset.cat; if(halamanAktif==='beranda') renderBeranda(); }); });
+window.addEventListener('scroll',()=>{ let nav=document.getElementById('navbarAtas'); if(nav) nav.classList.toggle('sticky-scroll',window.scrollY>15); });
+
+initMenuStorage();
+let userSimpan=localStorage.getItem('userWarung'); 
+if(userSimpan){ try{ usr=JSON.parse(userSimpan); document.getElementById('halamanLogin').classList.add('hidden'); document.getElementById('appUtama').classList.remove('hidden'); muatCart(); gantiHalaman('beranda'); }catch(e){} }
+</script>
+</body>
+</html>
